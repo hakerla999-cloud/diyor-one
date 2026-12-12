@@ -1,0 +1,760 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Diyor One — мессенджер и лента</title>
+<meta name="description" content="Diyor One — бесплатный мессенджер и соцсеть в браузере: личные чаты, группы, каналы, посты, лайки, комментарии и истории. Устанавливается на телефон как приложение.">
+<meta name="theme-color" content="#5b3df5">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icon-192.png">
+<link rel="apple-touch-icon" href="/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<style>
+:root{color-scheme:light;--bg:#eef0f7;--side:#fff;--panel:#fff;--ink:#141625;--mute:#7b8094;--line:#e6e8f0;--acc:#5b3df5;--acc2:#8a5cff;--mine:#e7e1ff;--theirs:#fff;--hover:#f3f2fb;--chatbg:#dfe3f3;--danger:#e5484d;--ok:#22a06b}
+body.dark{color-scheme:dark;--bg:#0f1017;--side:#171925;--panel:#1c1f2d;--ink:#eceef7;--mute:#8d92a8;--line:#272a3b;--mine:#3b2f86;--theirs:#22253a;--hover:#22253a;--chatbg:#121420}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%}
+#app{height:100%;height:100dvh}
+body{background:var(--bg);color:var(--ink);font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;border-radius:10px}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+input,textarea{background:var(--hover);border:1px solid transparent;border-radius:12px;padding:10px 12px;width:100%;font-size:16px;outline:none}
+input:focus,textarea:focus{border-color:var(--acc)}
+.btn{background:var(--acc);color:#fff;padding:10px 16px;font-weight:600;min-height:42px}
+.btn.ghost{background:var(--hover);color:var(--ink)}
+.btn.danger{background:var(--danger)}
+.ib{width:40px;height:40px;display:grid;place-items:center;border-radius:50%;color:var(--mute);flex:none}
+.ib:hover{background:var(--hover)}
+.ib svg,.nav svg{width:24px;height:24px}
+.muted{color:var(--mute)}
+.av{border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:700;flex:none;background-size:cover;background-position:center;position:relative}
+.av .on{position:absolute;right:1px;bottom:1px;width:12px;height:12px;border-radius:50%;background:var(--ok);border:2px solid var(--side)}
+.toast{position:fixed;left:50%;top:16px;transform:translateX(-50%);background:var(--panel);color:var(--ink);box-shadow:0 8px 30px rgba(0,0,0,.18);padding:10px 16px;border-radius:12px;z-index:90;max-width:90vw;border-left:4px solid var(--acc)}
+.toast.err{border-left-color:var(--danger)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.auth{height:100%;display:grid;place-items:center;padding:20px;background:linear-gradient(140deg,#5b3df5,#8a5cff 55%,#ff6fb1)}
+.auth .card{background:var(--panel);border-radius:22px;padding:28px;width:min(400px,100%);box-shadow:0 20px 60px rgba(20,10,80,.35);display:flex;flex-direction:column;gap:12px}
+.logo{display:flex;align-items:center;gap:12px}
+.logo img{width:52px;height:52px;border-radius:14px}
+.logo b{font-size:26px;letter-spacing:-.02em}
+.seg{display:flex;background:var(--hover);border-radius:12px;padding:4px}
+.seg button{flex:1;padding:8px;border-radius:9px;font-weight:600;color:var(--mute)}
+.seg button.on{background:var(--panel);color:var(--ink);box-shadow:0 1px 4px rgba(0,0,0,.08)}
+</style>
+<div id="app"></div>
+<style>
+.shell{display:grid;grid-template-columns:minmax(300px,380px) 1fr;height:100%}
+.side{background:var(--side);border-right:1px solid var(--line);display:flex;flex-direction:column;height:100%;position:relative}
+.sidehead{display:flex;align-items:center;gap:6px;padding:10px 10px 6px}
+.search{flex:1;position:relative}
+.search input{border-radius:22px;padding-left:38px;height:40px}
+.search svg{position:absolute;left:11px;top:9px;width:20px;height:20px;color:var(--mute)}
+.list{flex:1;overflow:auto;padding:4px 6px 80px}
+.item{display:flex;gap:12px;align-items:center;padding:8px 10px;border-radius:12px;cursor:pointer;width:100%;text-align:left}
+.item:hover{background:var(--hover)}
+.item.on{background:var(--acc);color:#fff}
+.item.on .muted,.item.on .time{color:rgba(255,255,255,.8)}
+.item .mid{flex:1;overflow:hidden}
+.item .row1,.item .row2{display:flex;gap:6px;align-items:center}
+.item .t{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1}
+.item .p{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1;color:var(--mute)}
+.item.on .p{color:rgba(255,255,255,.85)}
+.time{font-size:12px;color:var(--mute);flex:none}
+.badge{background:var(--acc);color:#fff;border-radius:11px;min-width:22px;height:22px;padding:0 7px;display:grid;place-items:center;font-size:12px;font-weight:700}
+.item.on .badge{background:#fff;color:var(--acc)}
+.fab{position:absolute;right:18px;bottom:76px;width:56px;height:56px;border-radius:50%;background:var(--acc);color:#fff;display:grid;place-items:center;box-shadow:0 6px 20px rgba(91,61,245,.45)}
+.fab svg{width:26px;height:26px}
+.nav{display:flex;border-top:1px solid var(--line);background:var(--side)}
+.nav button{flex:1;padding:8px 0 10px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;color:var(--mute)}
+.nav button.on{color:var(--acc)}
+.sec{padding:10px 12px 4px;font-size:13px;font-weight:700;color:var(--mute)}
+.menu{position:absolute;z-index:30;background:var(--panel);border-radius:14px;box-shadow:0 10px 40px rgba(0,0,0,.2);padding:6px;min-width:220px}
+.menu button{display:flex;gap:12px;align-items:center;width:100%;padding:10px 12px;text-align:left;border-radius:9px}
+.menu button:hover{background:var(--hover)}
+.menu svg{width:20px;height:20px;color:var(--mute)}
+.main{display:flex;flex-direction:column;height:100%;background:var(--chatbg);position:relative;overflow:hidden}
+.main.pattern{background-color:var(--chatbg);background-image:radial-gradient(circle at 20% 20%,rgba(91,61,245,.10) 0 2px,transparent 3px),radial-gradient(circle at 70% 60%,rgba(255,111,177,.10) 0 2px,transparent 3px);background-size:46px 46px,58px 58px}
+.empty{margin:auto;text-align:center;padding:20px}
+.empty .pill{background:rgba(0,0,0,.25);color:#fff;padding:6px 14px;border-radius:14px;display:inline-block}
+.chead{display:flex;align-items:center;gap:10px;padding:8px 12px;background:var(--side);border-bottom:1px solid var(--line);min-height:58px;cursor:default}
+.chead .info{flex:1;overflow:hidden;cursor:pointer}
+.chead .info b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chead .st{font-size:13px;color:var(--mute)}
+.chead .st.acc{color:var(--acc)}
+.msgs{flex:1;overflow:auto;padding:12px max(12px,calc((100% - 760px)/2)) 6px;display:flex;flex-direction:column;gap:3px}
+.day{align-self:center;background:rgba(0,0,0,.22);color:#fff;font-size:13px;padding:3px 12px;border-radius:12px;margin:8px 0}
+.svc{align-self:center;background:rgba(0,0,0,.22);color:#fff;font-size:13px;padding:4px 12px;border-radius:12px;margin:4px 0;text-align:center;max-width:90%}
+.b{max-width:min(78%,520px);padding:7px 10px 5px;border-radius:16px;background:var(--theirs);align-self:flex-start;box-shadow:0 1px 1px rgba(0,0,0,.06);position:relative;word-wrap:break-word;white-space:pre-wrap}
+.b.me{align-self:flex-end;background:var(--mine);border-bottom-right-radius:5px}
+.b:not(.me){border-bottom-left-radius:5px}
+.b .who{font-size:13px;font-weight:700;margin-bottom:2px;cursor:pointer}
+.b img{display:block;max-width:100%;max-height:360px;border-radius:12px;margin:2px 0 4px;cursor:zoom-in}
+.b .meta{float:right;margin:6px 0 -2px 10px;font-size:11px;color:var(--mute);display:flex;gap:3px;align-items:center;white-space:nowrap}
+.b .meta svg{width:16px;height:16px;color:var(--acc)}
+.compose{display:flex;gap:8px;align-items:flex-end;padding:8px max(12px,calc((100% - 760px)/2)) 12px}
+.compose .box{flex:1;display:flex;align-items:flex-end;background:var(--side);border-radius:22px;padding:2px 6px;box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.compose textarea{background:none;border:0;resize:none;max-height:140px;padding:10px 4px;line-height:1.35}
+.send{width:48px;height:48px;border-radius:50%;background:var(--acc);color:#fff;display:grid;place-items:center;flex:none}
+.send svg{width:22px;height:22px}
+.join{margin:8px auto 14px;min-width:220px}
+.preview{display:flex;align-items:center;gap:10px;background:var(--side);padding:6px 10px;border-radius:12px;margin:0 max(12px,calc((100% - 760px)/2))}
+.preview img{height:56px;border-radius:8px}
+.typing{color:var(--acc)}
+</style>
+<style>
+.page{flex:1;overflow:auto;background:var(--bg)}
+.wrapc{max-width:620px;margin:0 auto;padding:14px 12px 90px;display:flex;flex-direction:column;gap:14px}
+.stories{display:flex;gap:14px;overflow-x:auto;padding:12px;background:var(--panel);border-radius:18px;scrollbar-width:none}
+.story{display:flex;flex-direction:column;align-items:center;gap:5px;font-size:12px;width:70px;flex:none}
+.story .ring{padding:3px;border-radius:50%;background:conic-gradient(#ff6fb1,#ffb057,#8a5cff,#5b3df5,#ff6fb1)}
+.story .ring.seen{background:var(--line)}
+.story .ring .av{border:3px solid var(--panel)}
+.story span{width:100%;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.post{background:var(--panel);border-radius:18px;overflow:hidden}
+.post .ph{display:flex;align-items:center;gap:10px;padding:10px 12px}
+.post .ph b{cursor:pointer}
+.post .pimg{width:100%;display:block;max-height:640px;object-fit:cover;background:#000}
+.post .acts{display:flex;gap:4px;padding:6px 6px 0}
+.post .acts .ib{color:var(--ink)}
+.post .acts .liked{color:var(--danger)}
+.post .pb{padding:4px 14px 12px}
+.post .cm{font-size:14px;margin-top:3px}
+.post form{display:flex;gap:8px;margin-top:8px}
+.post form input{padding:8px 12px;font-size:15px}
+.newpost{display:flex;gap:10px;align-items:center;background:var(--panel);border-radius:18px;padding:12px}
+.prof{background:var(--panel);border-radius:18px;padding:18px;display:flex;flex-direction:column;gap:12px}
+.prof .top{display:flex;gap:18px;align-items:center}
+.counts{display:flex;gap:18px;text-align:center}
+.counts b{display:block;font-size:18px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:3px;border-radius:14px;overflow:hidden}
+.grid3 button{aspect-ratio:1;padding:0;border-radius:0;background:#000 center/cover}
+.modal{position:fixed;inset:0;background:rgba(10,10,25,.55);display:grid;place-items:center;padding:14px;z-index:50}
+.modal .card{background:var(--panel);border-radius:20px;padding:18px;width:min(460px,100%);max-height:92vh;overflow:auto;display:flex;flex-direction:column;gap:12px}
+.modal .card.wide{width:min(620px,100%);padding:0}
+.modal h3{margin:0;font-size:19px}
+.pick{display:flex;flex-direction:column;max-height:320px;overflow:auto}
+.pick label{display:flex;gap:10px;align-items:center;padding:6px;border-radius:10px;cursor:pointer}
+.pick label:hover{background:var(--hover)}
+.pick input{width:auto}
+.sview{position:fixed;inset:0;background:#000;z-index:70;display:flex;align-items:center;justify-content:center}
+.sview .frame{position:relative;width:min(440px,100%);height:min(100%,800px);display:flex;align-items:center;justify-content:center;background:#111;overflow:hidden}
+.sview img{width:100%;height:100%;object-fit:contain}
+.sview .txt{font-size:28px;font-weight:700;color:#fff;text-align:center;padding:30px;white-space:pre-wrap}
+.sview .bars{position:absolute;top:10px;left:10px;right:10px;display:flex;gap:4px;z-index:2}
+.sview .bars i{flex:1;height:3px;background:rgba(255,255,255,.35);border-radius:2px;overflow:hidden}
+.sview .bars i b{display:block;height:100%;background:#fff;width:0}
+.sview .who{position:absolute;top:22px;left:12px;right:12px;display:flex;align-items:center;gap:10px;color:#fff;z-index:2}
+.sview .tap{position:absolute;top:0;bottom:0;width:40%;z-index:1}
+.lightbox{position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:80;display:grid;place-items:center;cursor:zoom-out}
+.lightbox img{max-width:96vw;max-height:94vh}
+@media (max-width:760px){
+  .shell{grid-template-columns:1fr}
+  .main{display:none}
+  body.open .side{display:none}
+  body.open .main{display:flex}
+  .fab{bottom:76px}
+}
+@media (min-width:761px){.backbtn{display:none}}
+</style>
+<script src="/socket.io/socket.io.js"></script>
+<script>
+{
+// ---------- общие ----------
+const I = {
+  menu: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>',
+  search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>',
+  back: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>',
+  send: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M3.4 20.4 21 12 3.4 3.6 3.4 10l12.6 2-12.6 2z"/></svg>',
+  clip: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5 12.5 20a5 5 0 0 1-7-7L14 4.5a3.3 3.3 0 0 1 4.7 4.7L10.2 17.7a1.7 1.7 0 0 1-2.4-2.4L15.5 7.6"/></svg>',
+  pen: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>',
+  chat: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/></svg>',
+  home: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17" cy="7" r="1" fill="currentColor"/></svg>',
+  user: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>',
+  group: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c1-3.5 3.5-5 6.5-5s5.5 1.5 6.5 5"/><circle cx="17" cy="9" r="2.5"/><path d="M17 14.5c2.3.3 3.8 1.7 4.5 4"/></svg>',
+  mega: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 10v4h4l8 5V5L7 10z"/><path d="M18.5 9a4 4 0 0 1 0 6"/></svg>',
+  heart: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 20s-7.5-4.6-9.2-9.2C1.5 7.2 4 4 7.3 4c2 0 3.5 1.2 4.7 2.8C13.2 5.2 14.7 4 16.7 4 20 4 22.5 7.2 21.2 10.8 19.5 15.4 12 20 12 20z"/></svg>',
+  heartf: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 20s-7.5-4.6-9.2-9.2C1.5 7.2 4 4 7.3 4c2 0 3.5 1.2 4.7 2.8C13.2 5.2 14.7 4 16.7 4 20 4 22.5 7.2 21.2 10.8 19.5 15.4 12 20 12 20z"/></svg>',
+  comment: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M20 12a8 8 0 0 1-11.5 7.2L4 20l1-4A8 8 0 1 1 20 12z"/></svg>',
+  plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
+  dots: '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></svg>',
+  check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m4 12.5 4.5 4.5L19 7"/></svg>',
+  check2: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m1.5 12.5 4.5 4.5L16.5 7M10 16l1 1L21.5 7"/></svg>',
+  download: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11m-5-5 5 5 5-5M5 20h14"/></svg>',
+  moon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></svg>',
+  exit: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"/></svg>',
+  camera: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>',
+  close: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>',
+};
+const COLORS = ['#e17076', '#7bc862', '#e5a64e', '#65aadd', '#a695e7', '#ee7aae', '#6ec9cb', '#faa774'];
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const linkify = (s) => esc(s).replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noopener">$1</a>');
+const store = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }, del(k) { try { localStorage.removeItem(k); } catch {} } };
+const hhmm = (t) => new Date(t).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+function shortTime(t) {
+  if (!t) return '';
+  const d = new Date(t), n = new Date();
+  if (d.toDateString() === n.toDateString()) return hhmm(t);
+  if (n - d < 6 * 864e5) return d.toLocaleDateString('ru-RU', { weekday: 'short' });
+  return d.toLocaleDateString('ru-RU', { day: '2-digit', month: '2-digit' });
+}
+function dayLabel(t) {
+  const d = new Date(t), n = new Date();
+  if (d.toDateString() === n.toDateString()) return 'Сегодня';
+  if (d.toDateString() === new Date(n - 864e5).toDateString()) return 'Вчера';
+  return d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' });
+}
+function ago(t) {
+  if (!t) return 'был(а) недавно';
+  const m = Math.round((Date.now() - t) / 60000);
+  if (m < 1) return 'был(а) только что';
+  if (m < 60) return `был(а) ${m} мин назад`;
+  if (m < 1440) return `был(а) в ${hhmm(t)}`;
+  return `был(а) ${new Date(t).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' })}`;
+}
+function av(o, size = 48, dot = false) {
+  const name = o?.title || o?.name || '?';
+  const color = COLORS[[...String(o?.id || name)].reduce((a, c) => a + c.charCodeAt(0), 0) % COLORS.length];
+  const bg = o?.avatar ? `background-image:url('${o.avatar}')` : `background:linear-gradient(135deg,${color},${color}cc)`;
+  return `<div class="av" style="width:${size}px;height:${size}px;font-size:${Math.round(size * 0.4)}px;${bg}">${o?.avatar ? '' : esc([...name.trim()][0]?.toUpperCase() || '?')}${dot && o?.online ? '<i class="on"></i>' : ''}</div>`;
+}
+function toast(text, err) {
+  const t = document.createElement('div');
+  t.className = 'toast' + (err ? ' err' : '');
+  t.textContent = text;
+  document.body.append(t);
+  setTimeout(() => t.remove(), 3200);
+}
+async function compress(file, max = 1280, quality = 0.8) {
+  const bmp = await createImageBitmap(file);
+  const k = Math.min(1, max / Math.max(bmp.width, bmp.height));
+  const c = document.createElement('canvas');
+  c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+  c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+  let url = c.toDataURL('image/jpeg', quality);
+  // большие фото дожимаем, чтобы сервер их принял
+  while (url.length > 900000 && quality > 0.35) { quality -= 0.12; url = c.toDataURL('image/jpeg', quality); }
+  if (url.length > 900000) return compress(file, Math.round(max * 0.7), 0.7);
+  return url;
+}
+function pickImage(max, quality) {
+  return new Promise((resolve) => {
+    const inp = document.createElement('input');
+    inp.type = 'file'; inp.accept = 'image/*';
+    inp.onchange = async () => { const f = inp.files[0]; if (!f) return resolve(null); try { resolve(await compress(f, max, quality)); } catch { toast('Не удалось открыть фото', true); resolve(null); } };
+    inp.click();
+  });
+}
+
+// ---------- состояние ----------
+const S = { me: null, users: {}, chats: {}, msgs: {}, tab: 'chats', open: null, view: null, profileId: null, q: '', results: null, typing: {}, reply: null, image: null, feed: null, profile: null, menu: false };
+const app = document.getElementById('app');
+const socket = io();
+let token = store.get('d1.token');
+if (store.get('d1.dark')) document.body.classList.add('dark');
+const req = (event, data = {}) => new Promise((resolve) => {
+  if (!socket.connected) { toast('Нет связи с сервером', true); return resolve({ error: 'offline' }); }
+  socket.emit(event, data, (r) => { if (r?.error && r.error !== 'Сессия истекла') toast(r.error, true); resolve(r || {}); });
+});
+let installEvent = null;
+window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installEvent = e; });
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
+
+socket.on('connect', async () => {
+  if (!token) return renderAuth();
+  const r = await req('resume', { token });
+  if (r.error) { token = null; store.del('d1.token'); return renderAuth(); }
+  await afterLogin(r.me);
+});
+socket.on('disconnect', () => { if (S.me) toast('Связь потеряна, переподключаемся…', true); });
+
+async function afterLogin(me) {
+  S.me = me;
+  const r = await req('sync');
+  S.users = { ...S.users, ...r.users };
+  S.chats = Object.fromEntries((r.chats || []).map((c) => [c.id, c]));
+  renderShell();
+  if (S.open) openChat(S.open, true);
+}
+
+socket.on('chat', (c) => { const known = S.chats[c.id]; S.chats[c.id] = c; renderList(); if (S.open === c.id) { renderHead(); if (!known || known.peerRead !== c.peerRead) renderMsgs(); if (!known?.joined && c.joined) renderMain(); } updateTitle(); });
+socket.on('chatGone', ({ chatId }) => { delete S.chats[chatId]; if (S.open === chatId) closeMain(); renderList(); });
+socket.on('user', (u) => { S.users[u.id] = u; if (u.id === S.me?.id) S.me = { ...S.me, ...u }; renderList(); if (S.open) renderHead(); });
+socket.on('msg', ({ chatId, msg, from }) => {
+  if (from) S.users[from.id] = from;
+  if (S.msgs[chatId] && !S.msgs[chatId].some((m) => m.id === msg.id)) S.msgs[chatId].push(msg);
+  delete S.typing[chatId];
+  if (S.open === chatId && S.view === 'chat') { renderMsgs(true); if (msg.from !== S.me.id && document.visibilityState === 'visible') req('read', { chatId }); }
+  else if (msg.from !== S.me.id) { toast(`${from?.name || 'Новое сообщение'}: ${msg.text ? msg.text.slice(0, 70) : '📷 Фото'}`); navigator.vibrate?.(60); }
+});
+socket.on('deleted', ({ chatId, msgId }) => { if (S.msgs[chatId]) S.msgs[chatId] = S.msgs[chatId].filter((m) => m.id !== msgId); if (S.open === chatId) renderMsgs(); });
+socket.on('typing', ({ chatId, name }) => {
+  S.typing[chatId] = { name, until: Date.now() + 3500 };
+  renderList(); if (S.open === chatId) renderHead();
+  setTimeout(() => { if (S.typing[chatId]?.until <= Date.now()) { delete S.typing[chatId]; renderList(); if (S.open === chatId) renderHead(); } }, 3600);
+});
+socket.on('notify', (n) => toast(n.text));
+socket.on('feedChanged', () => { if (S.view === 'feed') loadFeed(); });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && S.open && S.view === 'chat' && S.chats[S.open]?.unread) req('read', { chatId: S.open }); });
+function updateTitle() { const n = Object.values(S.chats).reduce((a, c) => a + (c.unread || 0), 0); document.title = (n ? `(${n}) ` : '') + 'Diyor One'; }
+
+// ---------- вход ----------
+function renderAuth(mode = 'login') {
+  document.body.classList.remove('open');
+  app.innerHTML = `<div class="auth"><form class="card" id="authForm">
+    <div class="logo"><img src="/icon-192.png" alt=""><div><b>Diyor One</b><div class="muted">Чаты, каналы и лента в одном приложении</div></div></div>
+    <div class="seg"><button type="button" class="${mode === 'login' ? 'on' : ''}" data-mode="login">Вход</button><button type="button" class="${mode === 'reg' ? 'on' : ''}" data-mode="reg">Регистрация</button></div>
+    ${mode === 'reg' ? '<input id="aname" placeholder="Ваше имя" maxlength="40" autocomplete="name" required>' : ''}
+    <input id="auser" placeholder="Имя пользователя, например diyor_99" maxlength="24" autocomplete="username" autocapitalize="none" required>
+    <input id="apass" type="password" placeholder="Пароль (минимум 6 символов)" autocomplete="${mode === 'reg' ? 'new-password' : 'current-password'}" required>
+    <button class="btn" type="submit">${mode === 'reg' ? 'Создать аккаунт' : 'Войти'}</button>
+    <button class="btn ghost" type="button" data-a="install">${I.download.replace('<svg', '<svg width="18" height="18" style="vertical-align:-4px;margin-right:6px"')}Установить приложение</button>
+  </form></div>`;
+  app.querySelectorAll('[data-mode]').forEach((b) => (b.onclick = () => renderAuth(b.dataset.mode)));
+  app.querySelector('[data-a=install]').onclick = install;
+  document.getElementById('authForm').onsubmit = async (e) => {
+    e.preventDefault();
+    const data = { username: document.getElementById('auser').value, password: document.getElementById('apass').value };
+    if (mode === 'reg') data.name = document.getElementById('aname').value;
+    const r = await req(mode === 'reg' ? 'register' : 'login', data);
+    if (r.token) { token = r.token; store.set('d1.token', token); await afterLogin(r.me); if (mode === 'reg') toast('Аккаунт создан! Добро пожаловать 👋'); }
+  };
+}
+
+// ---------- каркас ----------
+function renderShell() {
+  app.innerHTML = `<div class="shell"><aside class="side">
+    <div class="sidehead"><button class="ib" data-a="menu" aria-label="Меню">${I.menu}</button>
+      <div class="search">${I.search}<input id="q" placeholder="Поиск людей и каналов" autocomplete="off"></div></div>
+    <div class="list" id="list"></div>
+    <button class="fab" data-a="new" aria-label="Создать">${I.pen}</button>
+    <nav class="nav" id="nav"></nav>
+  </aside><main class="main pattern" id="main"></main></div>`;
+  const q = document.getElementById('q');
+  let timer;
+  q.oninput = () => { S.q = q.value.trim(); clearTimeout(timer); if (!S.q) { S.results = null; return renderList(); } timer = setTimeout(async () => { S.results = await req('search', { q: S.q }); renderList(); }, 250); };
+  renderNav(); renderList(); renderMain();
+}
+function renderNav() {
+  const unread = Object.values(S.chats).reduce((a, c) => a + (c.unread || 0), 0);
+  document.getElementById('nav').innerHTML = [['chats', I.chat, 'Чаты' + (unread ? ` (${unread})` : '')], ['feed', I.home, 'Лента'], ['profile', I.user, 'Профиль']]
+    .map(([k, ic, t]) => `<button class="${S.tab === k ? 'on' : ''}" data-tab="${k}">${ic}${t}</button>`).join('');
+}
+function chatTitle(c) {
+  if (c.type !== 'dm') return c.title;
+  const peer = c.members.find((m) => m !== S.me.id) || S.me.id;
+  return peer === S.me.id ? 'Избранное' : S.users[peer]?.name || 'Пользователь';
+}
+function chatAvatarObj(c) {
+  if (c.type !== 'dm') return c;
+  const peer = c.members.find((m) => m !== S.me.id) || S.me.id;
+  return peer === S.me.id ? { id: 'saved', name: '★', avatar: null } : S.users[peer];
+}
+function preview(c) {
+  if (S.typing[c.id]) return `<span class="typing">${c.type === 'dm' ? 'печатает…' : esc(S.typing[c.id].name) + ' печатает…'}</span>`;
+  const m = c.last;
+  if (!m) return c.type === 'channel' ? 'Канал' : c.type === 'group' ? 'Группа' : 'Начните переписку';
+  const who = m.from === S.me.id ? 'Вы: ' : c.type === 'group' && m.from ? esc(S.users[m.from]?.name?.split(' ')[0] || '') + ': ' : '';
+  return who + (m.image ? '📷 ' : '') + esc(m.text || (m.image ? 'Фото' : ''));
+}
+function itemHtml(c) {
+  const mine = c.last && c.last.from === S.me.id;
+  const tick = mine ? (c.type === 'dm' && c.peerRead >= c.last.t ? I.check2 : I.check).replace('<svg', '<svg width="16" height="16" style="color:var(--acc)"') : '';
+  const icon = c.type === 'channel' ? '📢 ' : c.type === 'group' ? '👥 ' : '';
+  return `<button class="item ${S.open === c.id && S.view === 'chat' ? 'on' : ''}" data-chat="${c.id}">${av(chatAvatarObj(c), 52, c.type === 'dm')}
+    <div class="mid"><div class="row1"><span class="t">${icon}${esc(chatTitle(c))}</span>${c.pinned ? '📌' : ''}${tick}<span class="time">${shortTime(c.last?.t || c.lastAt)}</span></div>
+    <div class="row2"><span class="p">${preview(c)}</span>${c.unread ? `<span class="badge">${c.unread}</span>` : ''}</div></div></button>`;
+}
+function renderList() {
+  const el = document.getElementById('list');
+  if (!el) return;
+  renderNav(); updateTitle();
+  if (S.results) {
+    const u = S.results.users || [], ch = S.results.chats || [];
+    el.innerHTML = (u.length ? '<div class="sec">Люди</div>' + u.map((x) => `<button class="item" data-user="${x.id}">${av(x, 46, true)}<div class="mid"><div class="t">${esc(x.name)}${x.id === S.me.id ? ' (вы)' : ''}</div><div class="p">@${esc(x.username)}</div></div></button>`).join('') : '')
+      + (ch.length ? '<div class="sec">Каналы и группы</div>' + ch.map((c) => `<button class="item" data-chat="${c.id}">${av(c, 46)}<div class="mid"><div class="t">${c.type === 'channel' ? '📢' : '👥'} ${esc(c.title)}</div><div class="p">${c.count} ${c.type === 'channel' ? 'подписчиков' : 'участников'}</div></div></button>`).join('') : '')
+      || '<div class="empty muted">Ничего не найдено</div>';
+    return;
+  }
+  const list = Object.values(S.chats).sort((a, b) => (b.pinned - a.pinned) || ((b.last?.t || b.lastAt) - (a.last?.t || a.lastAt)));
+  el.innerHTML = list.map(itemHtml).join('') || '<div class="empty muted">Чатов пока нет.<br>Найдите друга через поиск по имени пользователя.</div>';
+}
+
+// ---------- основная панель ----------
+function closeMain() { S.open = null; S.view = null; document.body.classList.remove('open'); renderMain(); renderList(); }
+function renderMain() {
+  const main = document.getElementById('main');
+  if (!main) return;
+  main.className = 'main' + (S.view === 'chat' || !S.view ? ' pattern' : '');
+  if (S.view === 'chat' && S.open && S.chats[S.open]) return renderChat(main);
+  if (S.view === 'feed') return renderFeed(main);
+  if (S.view === 'profile') return renderProfile(main);
+  main.innerHTML = '<div class="empty"><span class="pill">Выберите чат, чтобы начать общение</span></div>';
+}
+async function openChat(chatId, silent) {
+  if (!S.chats[chatId]) {
+    const r = await req('open', { chatId });
+    if (!r.chat) return;
+    S.chats[chatId] = r.chat;
+  }
+  S.open = chatId; S.view = 'chat'; S.reply = null; S.image = null;
+  document.body.classList.add('open');
+  renderList(); renderMain();
+  const r = await req('open', { chatId });
+  if (r.error) return;
+  S.users = { ...S.users, ...r.users };
+  S.msgs[chatId] = r.messages;
+  S.chats[chatId] = r.chat;
+  if (S.open === chatId) { renderHead(); renderMsgs(true); renderList(); }
+  if (!silent && innerWidth > 760) document.getElementById('txt')?.focus();
+}
+function statusLine(c) {
+  if (S.typing[c.id]) return `<span class="st acc">${c.type === 'dm' ? 'печатает…' : esc(S.typing[c.id].name) + ' печатает…'}</span>`;
+  if (c.type === 'channel') return `<span class="st">${c.count} подписчиков</span>`;
+  if (c.type === 'group') { const on = c.members.filter((m) => S.users[m]?.online).length; return `<span class="st">${c.count} участников${on ? `, ${on} в сети` : ''}</span>`; }
+  const peer = S.users[c.members.find((m) => m !== S.me.id)];
+  if (!peer) return '<span class="st">заметки для себя</span>';
+  return peer.online ? '<span class="st acc">в сети</span>' : `<span class="st">${ago(peer.lastSeen)}</span>`;
+}
+function renderChat(main) {
+  const c = S.chats[S.open];
+  const canWrite = c.joined && (c.type !== 'channel' || c.owner === S.me.id || c.admins?.includes(S.me.id));
+  main.innerHTML = `<div class="chead" id="chead"></div><div class="msgs" id="msgs"></div><div id="bottom"></div>`;
+  renderHead();
+  const bottom = document.getElementById('bottom');
+  if (!c.joined) bottom.innerHTML = `<button class="btn join" data-a="join">${c.type === 'channel' ? 'Подписаться' : 'Вступить в группу'}</button>`;
+  else if (!canWrite) bottom.innerHTML = '<div class="empty muted" style="padding:12px">Писать в канал могут только админы</div>';
+  else {
+    bottom.innerHTML = `<div id="prev"></div><form class="compose" id="compose"><div class="box"><button type="button" class="ib" data-a="attach" aria-label="Фото">${I.clip}</button><textarea id="txt" rows="1" placeholder="${c.type === 'channel' ? 'Новая публикация…' : 'Сообщение'}"></textarea></div><button class="send" aria-label="Отправить">${I.send}</button></form>`;
+    const txt = document.getElementById('txt');
+    let typed = 0;
+    txt.oninput = () => { txt.style.height = 'auto'; txt.style.height = Math.min(140, txt.scrollHeight) + 'px'; if (Date.now() - typed > 2500) { typed = Date.now(); socket.emit('typing', { chatId: c.id }); } };
+    txt.onkeydown = (e) => { if (e.key === 'Enter' && !e.shiftKey && innerWidth > 760) { e.preventDefault(); sendMsg(); } };
+    document.getElementById('compose').onsubmit = (e) => { e.preventDefault(); sendMsg(); };
+    renderPreview();
+  }
+  renderMsgs(true);
+}
+function renderHead() {
+  const el = document.getElementById('chead');
+  const c = S.chats[S.open];
+  if (!el || !c) return;
+  el.innerHTML = `<button class="ib backbtn" data-a="back" aria-label="Назад">${I.back}</button>${av(chatAvatarObj(c), 42, c.type === 'dm')}
+    <div class="info" data-a="info"><b>${esc(chatTitle(c))}</b>${statusLine(c)}</div><button class="ib" data-a="info" aria-label="Подробнее">${I.dots}</button>`;
+}
+function renderPreview() {
+  const el = document.getElementById('prev');
+  if (el) el.innerHTML = S.image ? `<div class="preview"><img src="${S.image}" alt=""><span class="muted" style="flex:1">Фото будет отправлено</span><button class="ib" data-a="unimg">${I.close}</button></div>` : '';
+}
+function renderMsgs(toBottom) {
+  const el = document.getElementById('msgs');
+  const c = S.chats[S.open];
+  if (!el || !c) return;
+  const list = S.msgs[S.open];
+  if (!list) { el.innerHTML = '<div class="empty muted">Загрузка…</div>'; return; }
+  const near = el.scrollHeight - el.scrollTop - el.clientHeight < 120;
+  let html = '', lastDay = '', lastFrom = null;
+  for (const m of list) {
+    const d = new Date(m.t).toDateString();
+    if (d !== lastDay) { html += `<div class="day">${dayLabel(m.t)}</div>`; lastDay = d; lastFrom = null; }
+    if (m.service || !m.from && c.type !== 'channel') { html += `<div class="svc">${esc(m.text)}</div>`; lastFrom = null; continue; }
+    const me = m.from === S.me.id && c.type !== 'channel';
+    const u = S.users[m.from];
+    const showName = c.type === 'group' && !me && lastFrom !== m.from;
+    const read = me && c.type === 'dm' && c.peerRead >= m.t;
+    html += `<div class="b ${me ? 'me' : ''}" data-msg="${m.id}">${showName ? `<div class="who" style="color:${COLORS[[...String(m.from)].reduce((a, x) => a + x.charCodeAt(0), 0) % COLORS.length]}" data-user="${m.from}">${esc(u?.name || '')}</div>` : ''}${c.type === 'channel' && lastFrom !== 'ch' ? `<div class="who" style="color:var(--acc)">${esc(c.title)}</div>` : ''}${m.image ? `<img src="${m.image}" alt="" data-zoom>` : ''}${linkify(m.text)}<span class="meta">${hhmm(m.t)}${me ? (read ? I.check2 : I.check) : ''}</span></div>`;
+    lastFrom = c.type === 'channel' ? 'ch' : m.from;
+  }
+  el.innerHTML = html || '<div class="empty"><span class="pill">Сообщений пока нет. Напишите первым!</span></div>';
+  if (toBottom || near) el.scrollTop = el.scrollHeight;
+}
+async function sendMsg() {
+  const txt = document.getElementById('txt');
+  const text = txt.value.trim();
+  if (!text && !S.image) return;
+  const image = S.image;
+  txt.value = ''; txt.style.height = 'auto'; S.image = null; renderPreview();
+  const r = await req('send', { chatId: S.open, text, image });
+  if (r.error) { txt.value = text; S.image = image; renderPreview(); }
+}
+
+// ---------- лента ----------
+async function loadFeed() {
+  S.feed = await req('feed');
+  if (S.view === 'feed') renderMain();
+}
+function postHtml(p) {
+  return `<article class="post" data-post="${p.id}"><div class="ph">${av(p.author, 38)}<div style="flex:1"><b data-user="${p.author.id}">${esc(p.author.name)}</b><div class="muted" style="font-size:12px">${shortTime(p.t)}</div></div>${p.author.id === S.me.id ? `<button class="ib" data-a="delpost" data-id="${p.id}" aria-label="Удалить">${I.close}</button>` : ''}</div>
+    <img class="pimg" src="${p.image}" alt="" data-like2="${p.id}">
+    <div class="acts"><button class="ib ${p.liked ? 'liked' : ''}" data-a="like" data-id="${p.id}" aria-label="Нравится">${p.liked ? I.heartf : I.heart}</button><button class="ib" data-a="focuscm" data-id="${p.id}" aria-label="Комментировать">${I.comment}</button><button class="ib" data-a="share" data-id="${p.author.id}" aria-label="Написать автору">${I.send}</button></div>
+    <div class="pb"><b>${p.likes} отметок «Нравится»</b>${p.caption ? `<div><b data-user="${p.author.id}">${esc(p.author.username)}</b> ${linkify(p.caption)}</div>` : ''}
+      ${p.comments.map((c) => `<div class="cm"><b data-user="${c.author?.id}">${esc(c.author?.username || '')}</b> ${linkify(c.text)}</div>`).join('')}
+      <form data-form="comment" data-id="${p.id}"><input id="cm-${p.id}" placeholder="Добавьте комментарий…" maxlength="500"><button class="btn" style="min-height:38px;padding:6px 12px">→</button></form></div></article>`;
+}
+function renderFeed(main) {
+  const f = S.feed;
+  main.innerHTML = `<div class="chead"><button class="ib backbtn" data-a="back">${I.back}</button><div class="info"><b>Лента</b><span class="st">посты и истории</span></div><button class="ib" data-a="newpost" aria-label="Новый пост">${I.plus}</button></div>
+    <div class="page"><div class="wrapc">${!f ? '<div class="empty muted">Загрузка…</div>' : `
+    <div class="stories"><button class="story" data-a="newstory"><div class="ring seen">${av(S.me, 60)}</div><span>Ваша история +</span></button>
+      ${f.stories.map((s, i) => `<button class="story" data-story="${i}"><div class="ring ${s.seen ? 'seen' : ''}">${av(s.user, 60)}</div><span>${s.user.id === S.me.id ? 'Вы' : esc(s.user.name)}</span></button>`).join('')}</div>
+    <button class="newpost" data-a="newpost">${av(S.me, 40)}<span class="muted" style="flex:1;text-align:left">Поделитесь фото…</span>${I.camera.replace('<svg', '<svg width="24" height="24" style="color:var(--acc)"')}</button>
+    ${f.suggest.length ? `<div class="post" style="padding:12px"><b>Рекомендации</b><div class="stories" style="padding:10px 0 0">${f.suggest.map((u) => `<button class="story" data-user="${u.id}">${av(u, 56)}<span>${esc(u.name)}</span></button>`).join('')}</div></div>` : ''}
+    ${f.posts.map(postHtml).join('') || '<div class="empty muted">Постов пока нет — опубликуйте первый!</div>'}`}</div></div>`;
+}
+function renderProfile(main) {
+  const p = S.profile;
+  const self = p?.user.id === S.me.id;
+  main.innerHTML = `<div class="chead"><button class="ib backbtn" data-a="back">${I.back}</button><div class="info"><b>${p ? esc(p.user.name) : 'Профиль'}</b><span class="st">${p ? '@' + esc(p.user.username) : ''}</span></div>${self ? `<button class="ib" data-a="menu">${I.dots}</button>` : ''}</div>
+    <div class="page"><div class="wrapc">${!p ? '<div class="empty muted">Загрузка…</div>' : `
+    <div class="prof"><div class="top">${av(p.user, 86, !self)}<div class="counts"><div><b>${p.posts.length}</b>постов</div><div><b>${p.followers}</b>подписчиков</div><div><b>${p.following}</b>подписок</div></div></div>
+      <div><b style="font-size:18px">${esc(p.user.name)}</b>${p.user.verified ? ' ✔️' : ''}<div class="muted">@${esc(p.user.username)} · ${self ? 'это вы' : p.user.online ? 'в сети' : ago(p.user.lastSeen)}</div>${p.user.bio ? `<div style="margin-top:6px;white-space:pre-wrap">${linkify(p.user.bio)}</div>` : ''}</div>
+      <div style="display:flex;gap:8px">${self ? '<button class="btn ghost" style="flex:1" data-a="editprofile">Редактировать профиль</button><button class="btn" data-a="newpost">Новый пост</button>' : `<button class="btn ${p.isFollowing ? 'ghost' : ''}" style="flex:1" data-a="follow" data-id="${p.user.id}">${p.isFollowing ? 'Вы подписаны' : 'Подписаться'}</button><button class="btn ghost" style="flex:1" data-a="share" data-id="${p.user.id}">Написать</button>`}</div></div>
+    <div class="grid3">${p.posts.map((x) => `<button style="background-image:url('${x.image}')" data-openpost="${x.id}" aria-label="Пост"></button>`).join('')}</div>
+    ${p.posts.length ? '' : '<div class="empty muted">Публикаций пока нет</div>'}`}</div></div>`;
+}
+async function openProfile(uid) {
+  S.view = 'profile'; S.open = null; S.profile = null; S.tab = uid === S.me.id ? 'profile' : S.tab;
+  document.body.classList.add('open');
+  renderNav(); renderList(); renderMain();
+  const r = await req('profile', { userId: uid });
+  if (r.user) { S.profile = r; S.users[r.user.id] = r.user; if (S.view === 'profile') renderMain(); }
+}
+
+// ---------- окна ----------
+function modal(html, wide) {
+  const m = document.createElement('div');
+  m.className = 'modal';
+  m.innerHTML = `<div class="card ${wide ? 'wide' : ''}">${html}</div>`;
+  m.onclick = (e) => { if (e.target === m) m.remove(); };
+  document.body.append(m);
+  return m;
+}
+function showMenu(anchor) {
+  document.querySelector('.menu')?.remove();
+  const r = anchor.getBoundingClientRect();
+  const m = document.createElement('div');
+  m.className = 'menu';
+  m.style.left = Math.min(r.left, innerWidth - 240) + 'px'; m.style.top = r.bottom + 6 + 'px';
+  m.innerHTML = `<button data-m="profile">${I.user}Мой профиль</button><button data-m="saved">${I.chat}Избранное</button><button data-m="group">${I.group}Создать группу</button><button data-m="channel">${I.mega}Создать канал</button><button data-m="install">${I.download}Установить приложение</button><button data-m="dark">${I.moon}${document.body.classList.contains('dark') ? 'Светлая тема' : 'Тёмная тема'}</button><button data-m="logout">${I.exit}Выйти</button>`;
+  document.body.append(m);
+  setTimeout(() => document.addEventListener('click', function off(e) { if (!m.contains(e.target)) { m.remove(); document.removeEventListener('click', off); } }), 0);
+  m.onclick = async (e) => {
+    const k = e.target.closest('[data-m]')?.dataset.m;
+    if (!k) return;
+    m.remove();
+    if (k === 'profile') openProfile(S.me.id);
+    if (k === 'saved') { const r = await req('dm', { userId: S.me.id }); if (r.chatId) openChat(r.chatId); }
+    if (k === 'group' || k === 'channel') createChat(k);
+    if (k === 'install') install();
+    if (k === 'dark') { document.body.classList.toggle('dark'); store.set('d1.dark', document.body.classList.contains('dark')); }
+    if (k === 'logout') { await req('logout', { token }); token = null; store.del('d1.token'); location.reload(); }
+  };
+}
+function createChat(type) {
+  const known = Object.values(S.users).filter((u) => u.id !== S.me.id);
+  const m = modal(`<h3>${type === 'channel' ? 'Новый канал' : 'Новая группа'}</h3>
+    <input id="ctitle" placeholder="Название" maxlength="60"><input id="cabout" placeholder="Описание (необязательно)" maxlength="200">
+    ${type === 'group' ? `<div class="muted">Участники ${known.length ? '' : '— сначала найдите людей через поиск и напишите им'}</div><div class="pick">${known.map((u) => `<label><input type="checkbox" value="${u.id}">${av(u, 36)}<span>${esc(u.name)} <span class="muted">@${esc(u.username)}</span></span></label>`).join('')}</div>
+    <label class="muted" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="cpub" style="width:auto"> Открытая группа (видна в поиске)</label>` : '<div class="muted">Канал виден в поиске. Писать в нём сможете только вы.</div>'}
+    <div style="display:flex;gap:8px"><button class="btn ghost" data-x>Отмена</button><button class="btn" style="flex:1" data-ok>Создать</button></div>`);
+  m.querySelector('[data-x]').onclick = () => m.remove();
+  m.querySelector('[data-ok]').onclick = async () => {
+    const members = [...m.querySelectorAll('.pick input:checked')].map((i) => i.value);
+    const r = await req('createChat', { type, title: m.querySelector('#ctitle').value, about: m.querySelector('#cabout').value, members, public: m.querySelector('#cpub')?.checked });
+    if (r.chatId) { m.remove(); setTimeout(() => openChat(r.chatId), 150); }
+  };
+}
+function newMenu(anchor) {
+  document.querySelector('.menu')?.remove();
+  const r = anchor.getBoundingClientRect();
+  const m = document.createElement('div');
+  m.className = 'menu';
+  m.style.left = Math.max(8, r.right - 230) + 'px'; m.style.top = Math.max(8, r.top - 170) + 'px';
+  m.innerHTML = `<button data-m="find">${I.search}Найти человека</button><button data-m="group">${I.group}Новая группа</button><button data-m="channel">${I.mega}Новый канал</button>`;
+  document.body.append(m);
+  setTimeout(() => document.addEventListener('click', function off(e) { if (!m.contains(e.target)) { m.remove(); document.removeEventListener('click', off); } }), 0);
+  m.onclick = (e) => { const k = e.target.closest('[data-m]')?.dataset.m; if (!k) return; m.remove(); if (k === 'find') { S.tab = 'chats'; document.getElementById('q').focus(); toast('Введите имя пользователя друга'); } else createChat(k); };
+}
+function chatInfo() {
+  const c = S.chats[S.open];
+  if (!c) return;
+  if (c.type === 'dm') { const peer = c.members.find((x) => x !== S.me.id); return peer ? openProfile(peer) : null; }
+  const members = (c.members || []).map((id) => S.users[id]).filter(Boolean);
+  const owner = c.owner === S.me.id;
+  const m = modal(`<div style="display:flex;gap:14px;align-items:center">${av(c, 70)}<div><h3>${esc(c.title)}</h3><div class="muted">${c.type === 'channel' ? 'Канал' : 'Группа'} · ${c.count} ${c.type === 'channel' ? 'подписчиков' : 'участников'}</div></div></div>
+    ${c.about ? `<div>${linkify(c.about)}</div>` : ''}
+    ${owner ? `<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn ghost" data-k="photo">Сменить фото</button><button class="btn ghost" data-k="rename">Переименовать</button></div>` : ''}
+    ${c.type === 'group' ? `<div class="sec" style="padding:0">Участники</div><div class="pick">${members.map((u) => `<label data-user="${u.id}">${av(u, 36, true)}<span>${esc(u.name)}${u.id === c.owner ? ' <span class="muted">владелец</span>' : ''}<br><span class="muted">${u.online ? 'в сети' : ago(u.lastSeen)}</span></span></label>`).join('')}</div>
+      <button class="btn ghost" data-k="add">Добавить участника</button>` : ''}
+    <div style="display:flex;gap:8px"><button class="btn ghost" data-k="pin">${c.pinned ? 'Открепить' : 'Закрепить'}</button>${c.joined ? `<button class="btn danger" style="flex:1" data-k="leave">${c.type === 'channel' ? 'Отписаться' : 'Выйти из группы'}</button>` : ''}</div>`);
+  m.onclick = async (e) => {
+    if (e.target === m) return m.remove();
+    const u = e.target.closest('[data-user]')?.dataset.user;
+    if (u) { m.remove(); return openProfile(u); }
+    const k = e.target.closest('[data-k]')?.dataset.k;
+    if (k === 'leave') { m.remove(); await req('leave', { chatId: c.id }); }
+    if (k === 'pin') { m.remove(); req('pin', { chatId: c.id }); }
+    if (k === 'photo') { const a = await pickImage(400, 0.8); if (a) { await req('editChat', { chatId: c.id, avatar: a }); m.remove(); } }
+    if (k === 'rename') { const t = prompt('Новое название', c.title); if (t) { await req('editChat', { chatId: c.id, title: t }); m.remove(); } }
+    if (k === 'add') {
+      const name = prompt('Имя пользователя (без @)');
+      if (!name) return;
+      const r = await req('search', { q: name });
+      const found = (r.users || []).find((x) => x.username === name.toLowerCase().replace(/^@/, ''));
+      if (!found) return toast('Пользователь не найден', true);
+      S.users[found.id] = found;
+      await req('addMember', { chatId: c.id, userId: found.id });
+      m.remove();
+    }
+  };
+}
+async function newPost() {
+  const image = await pickImage(1280, 0.8);
+  if (!image) return;
+  const m = modal(`<h3>Новый пост</h3><img src="${image}" alt="" style="width:100%;border-radius:14px;max-height:50vh;object-fit:contain;background:#000"><textarea id="pcap" rows="3" placeholder="Подпись…" maxlength="2200"></textarea><div style="display:flex;gap:8px"><button class="btn ghost" data-x>Отмена</button><button class="btn" style="flex:1" data-ok>Опубликовать</button></div>`);
+  m.querySelector('[data-x]').onclick = () => m.remove();
+  m.querySelector('[data-ok]').onclick = async () => {
+    const r = await req('post', { image, caption: m.querySelector('#pcap').value });
+    if (r.post) { m.remove(); toast('Пост опубликован'); if (S.view === 'profile' && S.profile?.user.id === S.me.id) openProfile(S.me.id); else { S.tab = 'feed'; S.view = 'feed'; document.body.classList.add('open'); renderNav(); loadFeed(); } }
+  };
+}
+function newStory() {
+  const colors = ['#6c4cf5', '#ff6fb1', '#ff9f43', '#10ac84', '#222f3e', '#0abde3'];
+  let bg = colors[0];
+  const m = modal(`<h3>Новая история</h3><div class="muted">Исчезнет через 24 часа</div>
+    <button class="btn ghost" data-k="photo">${I.camera.replace('<svg', '<svg width="20" height="20" style="vertical-align:-5px;margin-right:6px"')}Выбрать фото</button>
+    <div class="muted" style="text-align:center">или текстом</div><textarea id="stxt" rows="3" maxlength="200" placeholder="Что нового?"></textarea>
+    <div style="display:flex;gap:8px">${colors.map((c) => `<button data-bg="${c}" style="width:34px;height:34px;border-radius:50%;background:${c};border:3px solid ${c === bg ? 'var(--ink)' : 'transparent'}" aria-label="Цвет"></button>`).join('')}</div>
+    <div style="display:flex;gap:8px"><button class="btn ghost" data-x>Отмена</button><button class="btn" style="flex:1" data-ok>Опубликовать текст</button></div>`);
+  m.onclick = async (e) => {
+    if (e.target === m || e.target.closest('[data-x]')) return m.remove();
+    const b = e.target.closest('[data-bg]');
+    if (b) { bg = b.dataset.bg; m.querySelectorAll('[data-bg]').forEach((x) => (x.style.borderColor = x.dataset.bg === bg ? 'var(--ink)' : 'transparent')); }
+    if (e.target.closest('[data-k=photo]')) { const image = await pickImage(1080, 0.8); if (image && (await req('story', { image })).ok) { m.remove(); toast('История опубликована'); } }
+    if (e.target.closest('[data-ok]')) { const text = m.querySelector('#stxt').value.trim(); if (!text) return toast('Напишите текст или выберите фото', true); if ((await req('story', { text, bg })).ok) { m.remove(); toast('История опубликована'); } }
+  };
+}
+function viewStories(groupIndex) {
+  const groups = S.feed.stories;
+  let g = groupIndex, i = Math.max(0, groups[g].list.findIndex((s) => !s.seen));
+  const el = document.createElement('div');
+  el.className = 'sview';
+  document.body.append(el);
+  let timer, start;
+  const close = () => { clearInterval(timer); el.remove(); loadFeed(); };
+  function show() {
+    const grp = groups[g], s = grp.list[i];
+    req('viewStory', { storyId: s.id });
+    el.innerHTML = `<div class="frame" style="background:${s.image ? '#111' : s.bg}"><div class="bars">${grp.list.map((x, k) => `<i><b style="width:${k < i ? 100 : 0}%"></b></i>`).join('')}</div>
+      <div class="who">${av(grp.user, 36)}<b>${esc(grp.user.name)}</b><span style="opacity:.75">${shortTime(s.t)}</span><span style="flex:1"></span>${s.views !== undefined ? `<span style="opacity:.8">👁 ${s.views}</span>` : ''}<button class="ib" style="color:#fff" data-close>${I.close}</button></div>
+      ${s.image ? `<img src="${s.image}" alt="">` : `<div class="txt">${esc(s.text)}</div>`}
+      <div class="tap" style="left:0" data-prev></div><div class="tap" style="right:0" data-next></div></div>`;
+    const bar = el.querySelectorAll('.bars b')[i];
+    start = Date.now();
+    clearInterval(timer);
+    timer = setInterval(() => { const k = (Date.now() - start) / 5000; bar.style.width = Math.min(100, k * 100) + '%'; if (k >= 1) next(); }, 50);
+  }
+  function next() { if (i < groups[g].list.length - 1) i++; else if (g < groups.length - 1) { g++; i = 0; } else return close(); show(); }
+  function prev() { if (i > 0) i--; else if (g > 0) { g--; i = 0; } show(); }
+  el.onclick = (e) => { if (e.target.closest('[data-close]')) close(); else if (e.target.closest('[data-next]')) next(); else if (e.target.closest('[data-prev]')) prev(); };
+  show();
+}
+function editProfile() {
+  const u = S.me;
+  let avatar = null;
+  const m = modal(`<h3>Профиль</h3><div style="display:flex;gap:14px;align-items:center" id="eav">${av(u, 72)}<button class="btn ghost" data-k="photo">Сменить фото</button></div>
+    <input id="ename" value="${esc(u.name)}" maxlength="40" placeholder="Имя"><input id="euser" value="${esc(u.username)}" maxlength="24" placeholder="Имя пользователя" autocapitalize="none">
+    <textarea id="ebio" rows="3" maxlength="160" placeholder="О себе">${esc(u.bio || '')}</textarea>
+    <div style="display:flex;gap:8px"><button class="btn ghost" data-x>Отмена</button><button class="btn" style="flex:1" data-ok>Сохранить</button></div>`);
+  m.onclick = async (e) => {
+    if (e.target === m || e.target.closest('[data-x]')) return m.remove();
+    if (e.target.closest('[data-k=photo]')) { avatar = await pickImage(400, 0.82); if (avatar) m.querySelector('#eav .av').outerHTML = av({ ...u, avatar }, 72); }
+    if (e.target.closest('[data-ok]')) {
+      const r = await req('updateProfile', { name: m.querySelector('#ename').value, username: m.querySelector('#euser').value, bio: m.querySelector('#ebio').value, ...(avatar ? { avatar } : {}) });
+      if (r.me) { S.me = r.me; S.users[r.me.id] = r.me; m.remove(); openProfile(S.me.id); }
+    }
+  };
+}
+async function install() {
+  if (installEvent) { installEvent.prompt(); const r = await installEvent.userChoice; if (r.outcome === 'accepted') toast('Diyor One установлен!'); installEvent = null; return; }
+  if (matchMedia('(display-mode: standalone)').matches) return toast('Приложение уже установлено');
+  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  modal(`<h3>Установить Diyor One</h3>${ios
+    ? '<p>1. Откройте сайт в <b>Safari</b>.</p><p>2. Нажмите кнопку «Поделиться» (квадрат со стрелкой).</p><p>3. Выберите «На экран “Домой”» и нажмите «Добавить».</p>'
+    : '<p><b>Android (Chrome):</b> меню ⋮ → «Установить приложение» или «Добавить на главный экран».</p><p><b>Компьютер (Chrome, Edge):</b> значок установки в адресной строке справа или меню ⋮ → «Установить Diyor One».</p>'}
+    <p class="muted">Значок Diyor One появится рядом с другими приложениями и будет открываться в отдельном окне.</p><button class="btn" onclick="this.closest('.modal').remove()">Понятно</button>`);
+}
+
+// ---------- клики ----------
+app.addEventListener('click', async (e) => {
+  const t = e.target;
+  if (t.closest('[data-zoom]')) { const lb = document.createElement('div'); lb.className = 'lightbox'; lb.innerHTML = `<img src="${t.closest('[data-zoom]').src}" alt="">`; lb.onclick = () => lb.remove(); document.body.append(lb); return; }
+  const tab = t.closest('[data-tab]')?.dataset.tab;
+  if (tab) {
+    S.tab = tab; renderNav();
+    if (tab === 'chats') { if (innerWidth <= 760) closeMain(); else if (S.view !== 'chat') closeMain(); }
+    if (tab === 'feed') { S.view = 'feed'; S.open = null; document.body.classList.add('open'); renderList(); renderMain(); loadFeed(); }
+    if (tab === 'profile') openProfile(S.me.id);
+    return;
+  }
+  const chat = t.closest('[data-chat]')?.dataset.chat;
+  if (chat) { if (S.results) { S.results = null; S.q = ''; document.getElementById('q').value = ''; } S.tab = 'chats'; return openChat(chat); }
+  const user = t.closest('[data-user]')?.dataset.user;
+  if (user) {
+    if (S.results && t.closest('#list')) { S.results = null; S.q = ''; document.getElementById('q').value = ''; const r = await req('dm', { userId: user }); if (r.chatId) { S.users = { ...S.users, ...r.users }; return openChat(r.chatId); } return; }
+    return openProfile(user);
+  }
+  const story = t.closest('[data-story]')?.dataset.story;
+  if (story) return viewStories(Number(story));
+  const open = t.closest('[data-openpost]')?.dataset.openpost;
+  if (open) { const p = S.profile.posts.find((x) => x.id === open); modal(postHtml(p), true); return; }
+  const a = t.closest('[data-a]');
+  if (!a) return;
+  const k = a.dataset.a, id = a.dataset.id;
+  if (k === 'menu') showMenu(a);
+  else if (k === 'new') newMenu(a);
+  else if (k === 'back') closeMain();
+  else if (k === 'info') chatInfo();
+  else if (k === 'join') req('join', { chatId: S.open });
+  else if (k === 'attach') { S.image = await pickImage(1280, 0.8); renderPreview(); }
+  else if (k === 'unimg') { S.image = null; renderPreview(); }
+  else if (k === 'newpost') newPost();
+  else if (k === 'newstory') newStory();
+  else if (k === 'editprofile') editProfile();
+  else if (k === 'follow') { const r = await req('follow', { userId: id }); if (S.profile) { S.profile.isFollowing = r.isFollowing; S.profile.followers += r.isFollowing ? 1 : -1; renderMain(); } }
+  else if (k === 'share') { const r = await req('dm', { userId: id }); if (r.chatId) { S.users = { ...S.users, ...r.users }; S.tab = 'chats'; openChat(r.chatId); } }
+});
+document.addEventListener('click', async (e) => {
+  const a = e.target.closest('[data-a=like],[data-a=delpost],[data-a=focuscm]');
+  if (!a) return;
+  const id = a.dataset.id;
+  if (a.dataset.a === 'focuscm') return document.getElementById('cm-' + id)?.focus();
+  if (a.dataset.a === 'delpost') { if (!confirm('Удалить пост?')) return; await req('deletePost', { postId: id }); document.querySelectorAll(`[data-post="${id}"]`).forEach((x) => x.remove()); return; }
+  const r = await req('like', { postId: id });
+  if (r.error) return;
+  for (const p of [...(S.feed?.posts || []), ...(S.profile?.posts || [])]) if (p.id === id) { p.likes = r.likes; p.liked = r.liked; }
+  document.querySelectorAll(`[data-post="${id}"]`).forEach((el) => { const b = el.querySelector('[data-a=like]'); b.classList.toggle('liked', r.liked); b.innerHTML = r.liked ? I.heartf : I.heart; el.querySelector('.pb > b').textContent = `${r.likes} отметок «Нравится»`; });
+});
+document.addEventListener('dblclick', (e) => { const img = e.target.closest('[data-like2]'); if (img) document.querySelector(`[data-post="${img.dataset.like2}"] [data-a=like]:not(.liked)`)?.click(); });
+document.addEventListener('submit', async (e) => {
+  if (e.target.dataset.form !== 'comment') return;
+  e.preventDefault();
+  const id = e.target.dataset.id, inp = e.target.querySelector('input');
+  const text = inp.value.trim();
+  if (!text) return;
+  const r = await req('comment', { postId: id, text });
+  if (!r.comment) return;
+  inp.value = '';
+  for (const p of [...(S.feed?.posts || []), ...(S.profile?.posts || [])]) if (p.id === id) p.comments.push(r.comment);
+  e.target.insertAdjacentHTML('beforebegin', `<div class="cm"><b>${esc(r.comment.author.username)}</b> ${linkify(text)}</div>`);
+});
+window.addEventListener('popstate', () => { if (document.body.classList.contains('open')) closeMain(); });
+}
+</script>
+</body>
+</html>

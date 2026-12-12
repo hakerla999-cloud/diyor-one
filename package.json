@@ -1,0 +1,10 @@
+{
+  "name": "diyor-one",
+  "version": "1.0.0",
+  "description": "Diyor One — мессенджер и лента в браузере",
+  "type": "module",
+  "private": true,
+  "engines": { "node": ">=18" },
+  "scripts": { "start": "node server.js" },
+  "dependencies": { "socket.io": "^4.8.1" }
+}
